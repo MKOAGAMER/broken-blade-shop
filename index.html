@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ Broken Blade Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   ROOT VARIABLES
+═══════════════════════════════════════════ */
+:root {
+  --gold:        #C8941A;
+  --gold-light:  #FFD580;
+  --gold-dim:    #7a5810;
+  --ember:       #FF4500;
+  --blood:       #8B0000;
+  --dark:        #0d0b08;
+  --dark2:       #130f0a;
+  --card-bg:     #1a1208;
+  --card-border: #2e2010;
+  --bone:        #d4c5a0;
+  --bone-dim:    #7a6e58;
+
+  /* Tier colours */
+  --mythical: #ff2020;
+--legendary:#c9922a;
+--epic:#9b59b6;
+--rare:#3498db;
+
+  --radius: 4px;
+  --transition: 0.22s ease;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark);
+  color: var(--bone);
+  font-family: 'Sarabun', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATED BACKGROUND
+═══════════════════════════════════════════ */
+#bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% -5%, rgba(180,100,0,.18) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 60% at 10% 80%, rgba(80,0,0,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 90% 90%, rgba(100,50,0,.10) 0%, transparent 60%),
+    #0d0b08;
+}
+.particle {
+  position: absolute; border-radius: 50%;
+  animation: particleRise linear infinite;
+  pointer-events: none;
+}
+@keyframes particleRise {
+  0%   { transform: translateY(100vh) translateX(0) scale(1); opacity: 0; }
+  10%  { opacity: .8; }
+  90%  { opacity: .3; }
+  100% { transform: translateY(-10vh) translateX(var(--dx)) scale(.3); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   PAGE WRAPPER
+═══════════════════════════════════════════ */
+#app { position: relative; z-index: 1; }
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+header {
+  text-align: center;
+  padding: 36px 20px 20px;
+  position: relative;
+}
+header::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold-dim), var(--gold), var(--gold-dim), transparent);
+  margin-top: 20px;
+  opacity: .6;
+}
+
+.flame-icon {
+  font-size: 22px;
+  position: absolute;
+  top: 32px;
+  filter: drop-shadow(0 0 8px #ff6a00);
+  animation: flamePulse 2.4s ease-in-out infinite;
+}
+.flame-icon.left  { left: 24px; }
+.flame-icon.right { right: 24px; }
+@keyframes flamePulse {
+  0%,100% { transform: scaleY(1); opacity: .8; }
+  50%     { transform: scaleY(1.15); opacity: 1; }
+}
+
+.shop-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  font-weight: 900;
+  letter-spacing: 5px;
+  background: linear-gradient(180deg, #ffe066 0%, var(--gold) 45%, #b06000 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(200,148,26,.55));
+  animation: titleShimmer 5s ease-in-out infinite;
+}
+@keyframes titleShimmer {
+  0%,100% { filter: drop-shadow(0 0 18px rgba(200,148,26,.55)); }
+  50%     { filter: drop-shadow(0 0 28px rgba(255,180,0,.75)); }
+}
+
+.shop-tagline {
+  font-family: 'Cinzel', serif;
+  font-size: .7rem;
+  letter-spacing: 5px;
+  color: var(--bone-dim);
+  margin-top: 6px;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════
+   TOOLBAR  (search + tier filter + sort)
+═══════════════════════════════════════════ */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(200,148,26,.12);
+}
+
+/* Search */
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(200,148,26,.2);
+  padding: 6px 12px;
+  flex: 1;
+  min-width: 160px;
+  max-width: 280px;
+}
+.search-wrap svg { opacity: .4; flex-shrink: 0; }
+#searchInput {
+  background: none; border: none; outline: none;
+  color: var(--bone); font-family: 'Sarabun', sans-serif;
+  font-size: .85rem; width: 100%;
+}
+#searchInput::placeholder { color: var(--bone-dim); }
+
+/* Tier label */
+.tier-label {
+  font-family: 'Cinzel', serif;
+  font-size: .65rem;
+  letter-spacing: 2px;
+  color: var(--bone-dim);
+  text-transform: uppercase;
+  padding-right: 2px;
+}
+
+/* Tier filter pills */
+.tier-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.tier-pill {
+  font-family: 'Cinzel', serif;
+  font-size: .8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  cursor: pointer;
+  border: 1px solid;
+  background: transparent;
+  transition: var(--transition);
+  color: var(--bone-dim);
+  border-color: rgba(255,255,255,.12);
+}
+.tier-pill:hover    { color: var(--bone); border-color: rgba(255,255,255,.3); }
+.tier-pill.active   { color: #fff !important; }
+
+.tier-pill[data-tier="all"]       { border-color: var(--gold-dim); }
+.tier-pill[data-tier="all"].active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold-light) !important; }
+
+.tier-pill[data-tier="mythical"] {
+  border-color: color-mix(in srgb, var(--mythical) 30%, transparent);
+}
+.tier-pill[data-tier="mythical"].active {
+  background: color-mix(in srgb, var(--mythical) 18%, transparent);
+  border-color: var(--mythical);
+  color: var(--mythical) !important;
+}
+
+.tier-pill[data-tier="legendary"] {
+  border-color: color-mix(in srgb, var(--legendary) 30%, transparent);
+}
+.tier-pill[data-tier="legendary"].active {
+  background: color-mix(in srgb, var(--legendary) 15%, transparent);
+  border-color: var(--legendary);
+  color: var(--legendary) !important;
+}
+
+.tier-pill[data-tier="epic"] {
+  border-color: color-mix(in srgb, var(--epic) 30%, transparent);
+}
+.tier-pill[data-tier="epic"].active {
+  background: color-mix(in srgb, var(--epic) 15%, transparent);
+  border-color: var(--epic);
+  color: var(--epic) !important;
+}
+
+.tier-pill[data-tier="rare"] {
+  border-color: color-mix(in srgb, var(--rare) 30%, transparent);
+}
+.tier-pill[data-tier="rare"].active {
+  background: color-mix(in srgb, var(--rare) 15%, transparent);
+  border-color: var(--rare);
+  color: var(--rare) !important;
+}
+
+/* Category filter pills */
+.cat-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.cat-pill {
+  font-family: 'Cinzel', serif;
+  font-size: .8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,.1);
+  background: transparent;
+  color: var(--bone-dim);
+  transition: var(--transition);
+}
+.cat-pill:hover  { color: var(--bone); border-color: rgba(255,255,255,.3); }
+.cat-pill.active { background: rgba(200,148,26,.15); border-color: var(--gold); color: var(--gold-light); }
+
+/* Sort */
+.sort-wrap { margin-left: auto; }
+#sortSelect {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(200,148,26,.2);
+  color: var(--bone);
+  font-family: 'Sarabun', sans-serif;
+  font-size: .8rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  outline: none;
+}
+#sortSelect option { background: #1a1208; }
+
+/* ═══════════════════════════════════════════
+   STATS BAR
+═══════════════════════════════════════════ */
+.stats-bar {
+  display: flex;
+  gap: 20px;
+  padding: 8px 20px;
+  font-size: .78rem;
+  color: var(--bone-dim);
+  border-bottom: 1px solid rgba(200,148,26,.08);
+  flex-wrap: wrap;
+}
+.stats-bar .dot {
+  display: inline-block; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--gold);
+  margin-right: 5px; vertical-align: middle;
+  box-shadow: 0 0 5px var(--gold);
+  animation: dotPulse 2s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%,100% { opacity: .6; } 50% { opacity: 1; }
+}
+.stats-bar strong { color: var(--bone); }
+
+/* ═══════════════════════════════════════════
+   ITEM GRID
+═══════════════════════════════════════════ */
+.grid-wrap { padding: 16px 20px 30px; }
+
+#itemGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 12px;
+}
+
+/* ═══════════════════════════════════════════
+   ITEM CARD
+═══════════════════════════════════════════ */
+.item-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: var(--transition);
+  animation: cardIn .4s ease both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Tier-coloured top border & glow */
+.item-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--tier-color, var(--gold-dim));
+  transition: var(--transition);
+}
+.item-card:hover {
+  border-color: var(--tier-color, var(--gold-dim));
+  box-shadow: 0 0 20px rgba(200,148,26,.12), 0 4px 20px rgba(0,0,0,.5);
+  transform: translateY(-2px);
+}
+
+/* Tier accent background in image area */
+.card-img-wrap {
+  position: relative;
+  height: 120px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.card-img-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, var(--tier-color-faint, rgba(200,148,26,.07)) 0%, transparent 70%);
+}
+.card-img-wrap img {
+  max-width: 90%; max-height: 100px;
+  object-fit: contain;
+  position: relative; z-index: 1;
+  transition: transform .3s ease;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,.6));
+}
+.item-card:hover .card-img-wrap img {
+  transform: scale(1.06) translateY(-2px);
+}
+.img-fallback {
+  font-size: 48px; position: relative; z-index: 1;
+  filter: drop-shadow(0 0 8px rgba(200,148,26,.4));
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); }
+}
+
+/* Tier badge */
+.tier-badge {
+  position: absolute; top: 8px; right: 8px;
+  font-family: 'Cinzel', serif;
+  font-size: .5rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1px solid var(--tier-color, var(--gold-dim));
+  color: var(--tier-color, var(--gold-dim));
+  background: rgba(0,0,0,.5);
+  z-index: 2;
+}
+
+/* Out-of-stock overlay */
+.item-card.out-of-stock .card-img-wrap img,
+.item-card.out-of-stock .img-fallback {
+  opacity: .35; filter: grayscale(.8) drop-shadow(0 0 0 transparent);
+}
+.oos-label {
+  display: none;
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(-15deg);
+  font-family: 'Cinzel', serif;
+  font-size: .65rem; letter-spacing: 3px;
+  color: #ff3333; border: 1px solid #ff3333;
+  padding: 3px 10px; background: rgba(0,0,0,.7);
+  z-index: 3;
+}
+.item-card.out-of-stock .oos-label { display: block; }
+
+/* Card body */
+.card-body {
+  padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 6px;}
+
+.card-name {
+  font-family: 'Cinzel', serif;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--bone);
+  margin-bottom: 6px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.card-meta {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 6px;
+}
+.card-qty { text-align: center; font-size: .65rem; color: var(--bone-dim); }
+.card-qty strong { display: block; font-size: 1.6rem; font-family: 'Cinzel', serif; color: var(--bone); }
+
+.card-ratio {
+  text-align: center; font-size: 1rem; font-weight: 700;
+  color: var(--tier-color, var(--gold));
+  border-top: 1px solid rgba(255,255,255,.07);
+  padding-top: 6px;
+}
+
+/* Progress bar (ratio visualiser) */
+.ratio-bar-wrap {
+  margin-top: 7px;
+  height: 3px;
+  background: rgba(255,255,255,.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.ratio-bar {
+  height: 100%;
+  background: linear-gradient(to right, var(--tier-color, var(--gold-dim)), var(--tier-color-light, var(--gold)));
+  border-radius: 2px;
+  transition: width .6s ease;
+}
+
+/* ═══════════════════════════════════════════
+   EMPTY / LOADING STATES
+═══════════════════════════════════════════ */
+.state-box {
+  grid-column: 1 / -1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px;
+  padding: 80px 20px;
+  color: var(--bone-dim);
+  font-family: 'Cinzel', serif;
+  font-size: .85rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid rgba(200,148,26,.2);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-icon { font-size: 40px; opacity: .3; }
+.error-msg  { color: #ff6666; font-size: .75rem; letter-spacing: 1px; }
+
+/* ═══════════════════════════════════════════
+   FOOTER FIRE
+═══════════════════════════════════════════ */
+footer{
+  position:relative;
+  margin-top:40px;
+  background:transparent;
+  padding-top:0;
+  overflow:visible;
+}
+
+.fire-row{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  height:90px;
+  pointer-events:none;
+  z-index:1;
+}
+.flame {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50% 50% 30% 30%;
+  transform-origin: bottom center;
+  animation: flameAnim ease-in-out infinite;
+}
+@keyframes flameAnim {
+  0%   { transform: scaleX(1)    scaleY(1)    skewX(0deg);   opacity: .9; }
+  25%  { transform: scaleX(.88)  scaleY(1.12) skewX(4deg);   opacity: 1;  }
+  50%  { transform: scaleX(1.08) scaleY(.92)  skewX(-3deg);  opacity: .8; }
+  75%  { transform: scaleX(.92)  scaleY(1.08) skewX(2deg);   opacity: .95;}
+  100% { transform: scaleX(1)    scaleY(1)    skewX(0deg);   opacity: .9; }
+}
+.spark {
+  position: absolute; border-radius: 50%;
+  animation: sparkUp ease-out infinite;
+  pointer-events: none;
+}
+@keyframes sparkUp {
+  0%   { transform: translateY(0) translateX(0) scale(1); opacity: 1; }
+  100% { transform: translateY(var(--sy)) translateX(var(--sx)) scale(0); opacity: 0; }
+}
+
+.footer-inner {
+  position: relative; z-index: 2;
+  text-align: center;
+  padding: 10px 20px 30px;
+}
+.footer-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.1rem;
+  letter-spacing: 4px;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(200,148,26,.5);
+  margin-bottom: 6px;
+}
+.footer-sub {
+  font-size: .65rem;
+  letter-spacing: 4px;
+  color: var(--bone-dim);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.footer-runes {
+  font-size: 1rem;
+  letter-spacing: 8px;
+  opacity: .15;
+  margin-bottom: 10px;
+}
+.footer-copy {
+  font-size: .6rem;
+  color: rgba(212,197,160,.2);
+  letter-spacing: 2px;
+}
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <span class="flame-icon left">🔥</span>
+    <span class="flame-icon right">🔥</span>
+    <h1 class="shop-title">⚔️ BROKEN BLADE SHOP ⚔️</h1>
+    <p class="shop-tagline">สล็อกสินค้า · BROKEN BLADE</p>
+  </header>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <!-- Search -->
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input id="searchInput" type="text" placeholder="ค้นหาไอเทม...">
+    </div>
+
+    <!-- Tier label + pills -->
+    <span class="tier-label">TIER</span>
+    <div class="tier-filters" id="tierFilters">
+      <button class="tier-pill active" data-tier="all">ทั้งหมด</button>
+      <button class="tier-pill" data-tier="mythical">MYTHICAL</button>
+      <button class="tier-pill" data-tier="legendary">LEGENDARY</button>
+      <button class="tier-pill" data-tier="epic">EPIC</button>
+      <button class="tier-pill" data-tier="rare">RARE</button>
+    </div>
+
+    <!-- Category filters (built dynamically) -->
+    <div class="cat-filters" id="catFilters"></div>
+
+    <!-- Sort -->
+    <div class="sort-wrap">
+      <select id="sortSelect">
+        <option value="default">เรียง: ค่าเริ่มต้น</option>
+        <option value="qty-desc">จำนวน: มาก → น้อย</option>
+        <option value="qty-asc">จำนวน: น้อย → มาก</option>
+        <option value="ratio-desc">อัตราส่วน: สูง → ต่ำ</option>
+        <option value="ratio-asc">อัตราส่วน: ต่ำ → สูง</option>
+        <option value="name-asc">ชื่อ: A → Z</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <span><span class="dot"></span> ไอเทมทั้งหมด <strong id="statTotal">–</strong> รายการ</span>
+    <span>✦ จำนวนรวม <strong id="statQty">–</strong> ชิ้น</span>
+  </div>
+
+  <!-- GRID -->
+  <div class="grid-wrap">
+    <div id="itemGrid">
+      <div class="state-box">
+        <div class="spinner"></div>
+        <span>กำลังโหลดข้อมูล...</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- FOOTER FIRE -->
+<footer>
+  <div class="fire-row" id="fireRow"></div>
+  <div class="footer-inner">
+  </div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════
+   TIER CONFIG
+═══════════════════════════════════════ */
+const TIER_CFG = {
+  mythical:  { color:'#ff2020', faint:'rgba(228,168,0,.1)',  light:'#ffe066', label:'✦ MYTHICAL'  },
+  legendary: { color:'#c9922a', faint:'rgba(176,106,255,.1)',light:'#d4aaff', label:'★ LEGENDARY' },
+  epic:      { color:'#9b59b6', faint:'rgba(106,176,255,.1)',light:'#aad4ff', label:'◆ EPIC'      },
+  rare:      { color:'#3498db', faint:'rgba(72,201,122,.1)', light:'#90e8b0', label:'▲ RARE'      },
+};
+const FALLBACK_ICONS = {
+  'soul stone':'💎','fire seed':'🔥','sword piece':'⚔️','katana piece':'🗡️',
+  'buster piece':'🪓','element reroll':'🎲','bless reroll':'🍀','race reroll':'🎭',
+  'blood':'🩸','mithrill':'⛏️','diamond':'💠','mythical chest':'📦','sky key':'🔑',
+  'boss key':'🗝️','crimson beherit':'🔴','boss coin':'🪙','flame':'🔥','frost':'❄️',
+  'thunder':'⚡','storm':'🌪️','holy chest':'🏺','holy':'✨','moon piece':'🌙',
+  'sacrifice piece':'💀','holy grail':'🏆',
+};
+function getFallback(name) {
+  const lower = name.toLowerCase();
+  for (const [k,v] of Object.entries(FALLBACK_ICONS)) {
+    if (lower.includes(k)) return v;
+  }
+  return '⚗️';
+}
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let allItems   = [];
+let activeTier = 'all';
+let activeCat  = 'all';
+let searchQ    = '';
+let sortMode   = 'default';
+
+/* ═══════════════════════════════════════
+   INIT — fetch from Google Apps Script
+═══════════════════════════════════════ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyeFmnErx0oK4O-aL232ChTW2kkWyBFjE-B7jJAxb--ADraZNhuI3Fc7tYAi1s7qQvtfA/exec';
+
+window.addEventListener('DOMContentLoaded', () => {
+  buildParticles();
+  buildFire();
+  wireUI();
+
+  // ดึงข้อมูลจาก Google Apps Script (Google Sheet)
+  fetch(GAS_URL)
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then(onData)
+    .catch(err => onError({ message: err.message || 'ไม่สามารถเชื่อมต่อ Google Sheet' }));
+});
+
+/* ═══════════════════════════════════════
+   DATA HANDLERS
+═══════════════════════════════════════ */
+function onData(result) {
+  if (result.error) { onError({ message: result.error }); return; }
+  const raw = result.items || result.data || result || [];
+  allItems = raw.map(mapSheetRow).filter(Boolean);
+  buildCategoryFilters();
+  renderAll();
+}
+
+/**
+ * map แถวจาก Google Sheet → object ที่เว็บใช้
+ * รองรับชื่อคอลัมน์ทั้งภาษาไทยและอังกฤษ
+ */
+function mapSheetRow(row) {
+  // ดึงค่าจากคอลัมน์ รองรับทั้ง header ภาษาไทยและอังกฤษ
+  const name       = row['name']       || row['ชื่อ']         || row['ชื่อไอเทม']  || row['item'] || '';
+  const category   = row['category']   || row['หมวดหมู่']    || row['ประเภท']     || row['type'] || '';
+  const tier       = (row['tier']      || row['ระดับ']        || row['ชั้น']       || 'rare').toString().toLowerCase().trim();
+  const qty        = parseInt(row['qty']        || row['จำนวน']       || row['stock']     || row['quantity'] || 0, 10) || 0;
+  const ratioRaw   = row['ratio']      || row['อัตราส่วน']    || row['drop rate']  || row['rate'] || '';
+  const image      = row['image']      || row['รูป']          || row['img']        || row['image_url'] || '';
+
+  if (!name) return null;
+
+  // แปลง ratio เป็น string + percentage
+  const ratioStr = ratioRaw ? ratioRaw.toString().trim() : '1:—';
+  const ratioPct = calcRatioPct(ratioStr);
+
+  return { name, category, tier, qty, ratioDisplay: ratioStr, ratioPct, image };
+}
+
+/**
+ * แปลง "1:500" → 0.2 (%), "5%" → 5, ฯลฯ
+ */
+function calcRatioPct(str) {
+  if (!str) return 0;
+  // รูปแบบ "1:500" หรือ "1/500"
+  const colon = str.match(/1\s*[:/]\s*(\d+)/);
+  if (colon) return Math.min(100, (1 / parseInt(colon[1], 10)) * 100);
+  // รูปแบบ "5%" หรือ "0.05"
+  const pct = str.match(/([\d.]+)\s*%/);
+  if (pct) return parseFloat(pct[1]);
+  const num = parseFloat(str);
+  if (!isNaN(num)) return num > 1 ? num : num * 100;
+  return 0;
+}
+
+function onError(err) {
+  document.getElementById('itemGrid').innerHTML = `
+    <div class="state-box">
+      <span class="empty-icon">⚠️</span>
+      <span class="error-msg">${err.message || 'เกิดข้อผิดพลาด'}</span>
+      <span style="font-size:.65rem;opacity:.5;margin-top:8px">ไม่สามารถดึงข้อมูลจาก Google Sheet ได้ กรุณาลองใหม่อีกครั้ง</span>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════
+   CATEGORY FILTER BUILD
+═══════════════════════════════════════ */
+function buildCategoryFilters() {
+  const cats = [...new Set(allItems.map(i => i.category).filter(Boolean))];
+  if (cats.length === 0) return;
+
+  const wrap = document.getElementById('catFilters');
+  wrap.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'cat-pill active';
+  allBtn.dataset.cat = 'all';
+  allBtn.textContent = 'ทั้งหมด';
+  wrap.appendChild(allBtn);
+
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cat-pill';
+    b.dataset.cat = c;
+    b.textContent = c;
+    wrap.appendChild(b);
+  });
+
+  wrap.addEventListener('click', e => {
+    const pill = e.target.closest('.cat-pill');
+    if (!pill) return;
+    activeCat = pill.dataset.cat;
+    wrap.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p === pill));
+    renderAll();
+  });
+}
+
+/* ═══════════════════════════════════════
+   WIRE UI EVENTS
+═══════════════════════════════════════ */
+function wireUI() {
+  // Search
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQ = e.target.value.trim().toLowerCase();
+    renderAll();
+  });
+
+  // Tier pills
+  document.getElementById('tierFilters').addEventListener('click', e => {
+    const pill = e.target.closest('.tier-pill');
+    if (!pill) return;
+    activeTier = pill.dataset.tier;
+    document.querySelectorAll('.tier-pill').forEach(p => p.classList.toggle('active', p === pill));
+    renderAll();
+  });
+
+  // Sort
+  document.getElementById('sortSelect').addEventListener('change', e => {
+    sortMode = e.target.value;
+    renderAll();
+  });
+}
+
+/* ═══════════════════════════════════════
+   FILTER + SORT + RENDER
+═══════════════════════════════════════ */
+function renderAll() {
+  let items = [...allItems];
+
+  // Filter
+  if (activeTier !== 'all') items = items.filter(i => i.tier === activeTier);
+  if (activeCat  !== 'all') items = items.filter(i => i.category === activeCat);
+  if (searchQ) items = items.filter(i => i.name.toLowerCase().includes(searchQ));
+
+  // Sort
+  if      (sortMode === 'qty-desc')   items.sort((a,b) => b.qty - a.qty);
+  else if (sortMode === 'qty-asc')    items.sort((a,b) => a.qty - b.qty);
+  else if (sortMode === 'ratio-desc') items.sort((a,b) => b.ratioPct - a.ratioPct);
+  else if (sortMode === 'ratio-asc')  items.sort((a,b) => a.ratioPct - b.ratioPct);
+  else if (sortMode === 'name-asc')   items.sort((a,b) => a.name.localeCompare(b.name));
+
+  // Stats
+  document.getElementById('statTotal').textContent = items.length.toLocaleString();
+  document.getElementById('statQty').textContent   = items.reduce((s,i) => s + i.qty, 0).toLocaleString();
+
+  const grid = document.getElementById('itemGrid');
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="state-box"><span class="empty-icon">⚔️</span><span>ไม่พบไอเทม</span></div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map((item, idx) => buildCard(item, idx)).join('');
+}
+
+/* ═══════════════════════════════════════
+   BUILD CARD HTML
+═══════════════════════════════════════ */
+function buildCard(item, idx) {
+  const cfg   = TIER_CFG[item.tier] || TIER_CFG['rare'];
+  const oos   = item.qty <= 0 ? 'out-of-stock' : '';
+  const delay = Math.min(idx * 30, 400);
+
+  const imgHtml = item.image
+    ? `<img src="${escHtml(item.image)}" alt="${escHtml(item.name)}"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+       <span class="img-fallback" style="display:none">${getFallback(item.name)}</span>`
+    : `<span class="img-fallback">${getFallback(item.name)}</span>`;
+
+  return `
+<div class="item-card ${oos}"
+     style="--tier-color:${cfg.color};--tier-color-faint:${cfg.faint};--tier-color-light:${cfg.light};
+            animation-delay:${delay}ms">
+  <div class="card-img-wrap">
+    ${imgHtml}
+    <div class="oos-label">OUT OF STOCK</div>
+  </div>
+  <span class="tier-badge">${cfg.label}</span>
+  <div class="card-body">
+    <div class="card-name" title="${escHtml(item.name)}">${escHtml(item.name)}</div>
+<div class="card-qty">จำนวน<strong>${item.qty.toLocaleString()}</strong></div>
+<div class="card-ratio">${escHtml(item.ratioDisplay)}</div>
+    <div class="ratio-bar-wrap">
+      <div class="ratio-bar" style="width:${item.ratioPct}%"></div>
+    </div>
+  </div>
+</div>`;
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ═══════════════════════════════════════
+   PARTICLE BACKGROUND
+═══════════════════════════════════════ */
+function buildParticles() {
+  const bg = document.getElementById('bg');
+  const colors = ['#C8941A','#FF4500','#FFD700','#8B0000','rgba(255,255,255,.4)'];
+  for (let i = 0; i < 55; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = .8 + Math.random() * 2.5;
+    const c = colors[Math.floor(Math.random() * colors.length)];
+    const dur = 12 + Math.random() * 18;
+    const dx = (Math.random() - .5) * 160;
+    Object.assign(p.style, {
+      width: s+'px', height: s+'px',
+      background: c,
+      boxShadow: `0 0 ${s*2}px ${c}`,
+      left: Math.random()*100+'%',
+      '--dx': dx+'px',
+      animationDuration: dur+'s',
+      animationDelay: -(Math.random()*dur)+'s',
+    });
+    bg.appendChild(p);
+  }
+}
+
+/* ═══════════════════════════════════════
+   FOOTER FIRE
+═══════════════════════════════════════ */
+function buildFire() {
+  const row  = document.getElementById('fireRow');
+  const W    = window.innerWidth || 1200;
+  const cols = Math.ceil(W / 26);
+
+  for (let i = 0; i < cols; i++) {
+    const x    = (i / (cols - 1)) * 100;
+    const dist = Math.abs(x - 50) / 50;
+
+    // Outer flame
+    const h1 = 35 + Math.random() * 80;
+    const w1 = 16 + Math.random() * 18;
+    const g  = Math.floor(60 + (1 - dist) * 60);
+    const f1 = document.createElement('div');
+    f1.className = 'flame';
+    Object.assign(f1.style, {
+      left: x+'%', marginLeft: -(w1/2)+'px',
+      width: w1+'px', height: h1+'px',
+      background: `linear-gradient(to top,rgba(255,${g},0,0),rgba(255,${g},0,.85),rgba(255,220,0,.9))`,
+      filter: `blur(${.8+Math.random()*.8}px)`,
+      animationDuration: (1.1+Math.random()*1.4)+'s',
+      animationDelay:    -(Math.random()*2)+'s',
+    });
+    row.appendChild(f1);
+
+    // Inner bright flame
+    if (Math.random() > .45) {
+      const h2 = h1 * .55;
+      const w2 = w1 * .5;
+      const f2 = document.createElement('div');
+      f2.className = 'flame';
+      Object.assign(f2.style, {
+        left: x+'%', marginLeft: -(w2/2)+'px',
+        width: w2+'px', height: h2+'px',
+        background: 'linear-gradient(to top,rgba(255,240,120,0),rgba(255,240,160,.9),rgba(255,255,200,0))',
+        filter: 'blur(.4px)',
+        animationDuration: ((1.1+Math.random()*1.4)*.75)+'s',
+        animationDelay:    -(Math.random()*2)+'s',
+      });
+      row.appendChild(f2);
+    }
+  }
+
+  // Sparks
+  for (let i = 0; i < 35; i++) {
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    const sz = .8 + Math.random() * 2.5;
+    const c  = Math.random() > .5 ? '#FF4500' : '#FFD700';
+    Object.assign(sp.style, {
+      width: sz+'px', height: sz+'px',
+      background: c, boxShadow: `0 0 4px ${c}`,
+      left: Math.random()*100+'%',
+      bottom: Math.random()*20+'px',
+      '--sx': (Math.random()-0.5)*60+'px',
+      '--sy': -(40+Math.random()*60)+'px',
+      animationDuration: (.8+Math.random()*1.6)+'s',
+      animationDelay:    -(Math.random()*2)+'s',
+    });
+    row.appendChild(sp);
+  }
+}
+</script>
+</body>
+</html>
